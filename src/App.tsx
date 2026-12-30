@@ -8,6 +8,7 @@ import { HeaderBar } from './components/HeaderBar.js';
 import { NameGateModal } from './components/NameGateModal.js';
 import type { NewYearSceneHandle } from './components/NewYearScene3D.js';
 import { QrGenioCard } from './components/QrGenioCard.js';
+import { SoulVoiceCard } from './components/SoulVoiceCard.js';
 import { TiltCard3D } from './components/TiltCard3D.js';
 import { WishCard } from './components/WishCard.js';
 import { useSoundEffect } from './hooks/useSoundEffect.js';
@@ -353,6 +354,8 @@ export const App: React.FC = () => {
                   </div>
                 </div>
               </TiltCard3D>
+
+              <SoulVoiceCard lang={lang} t={t} />
 
               <QrGenioCard lang={lang} t={t} />
             </div>

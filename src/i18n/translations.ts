@@ -56,6 +56,14 @@ export interface TranslationBundle {
   qrPlayEyebrow: string;
   qrPlayTitle: string;
   qrFooterCaption: string;
+  soulCardTitlePrefix: string;
+  soulCardTitleHighlight: string;
+  soulCardSubtitle: string;
+  soulFeature1: string;
+  soulFeature2: string;
+  soulFeature3: string;
+  soulPlayEyebrow: string;
+  soulFooterCaption: string;
   shareModalTitle: string;
   shareModalSubtitle: string;
   shareSenderLabel: string;
@@ -136,7 +144,7 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     bestWishesByLabel: 'Best Wishes by',
     personalNoteLabel: 'Personal Note',
     viewsLabel: 'Opened',
-    sendYourOwnBtn: 'Send Your Own Card Back',
+    sendYourOwnBtn: 'Send Your Card',
     exploreEyebrow: 'EXPLORE MORE OPTIONS',
     exploreTitle: 'Create, Customize & Surprise',
     exploreSubtitle:
@@ -158,6 +166,15 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     qrPlayEyebrow: 'DOWNLOAD QR GENIO FREE',
     qrPlayTitle: 'View on Google Play Store',
     qrFooterCaption: 'QR Genio by Innovexa Technologies — tap to download directly from Google Play.',
+    soulCardTitlePrefix: 'Explore More Quotes with',
+    soulCardTitleHighlight: 'Soul Voice',
+    soulCardSubtitle:
+      'Want to search even more New Year 2027 wishes or inspiring lines? Discover and download fresh quotes anytime with our Quotes App!',
+    soulFeature1: 'Search thousands of New Year 2027, love, family & wisdom quotes',
+    soulFeature2: 'Download new quotes and ready-to-share status cards effortlessly',
+    soulFeature3: 'Curated collections in clean design for every mood & occasion',
+    soulPlayEyebrow: 'DOWNLOAD SOUL VOICE FREE',
+    soulFooterCaption: 'Soul Voice by Innovexa Technologies — tap to download new quotes from Google Play.',
     shareModalTitle: 'Design Your 2027 Card',
     shareModalSubtitle:
       'Pick or add a category, choose a quote, style your card with colors or aesthetic backgrounds, and send it with your name.',
@@ -237,7 +254,7 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     bestWishesByLabel: 'Best Wishes by',
     personalNoteLabel: 'Khaas Paigham',
     viewsLabel: 'Baar Khola Gaya',
-    sendYourOwnBtn: 'Apna Card Bhi Bhejein',
+    sendYourOwnBtn: 'Card Bhejein',
     exploreEyebrow: 'MAZEED OPTIONS EXPLORE KAREIN',
     exploreTitle: 'Apna Card Banayein & Surprise Dein',
     exploreSubtitle:
@@ -259,6 +276,15 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     qrPlayEyebrow: 'QR GENIO FREE DOWNLOAD KAREIN',
     qrPlayTitle: 'Google Play Store Par Dekhein',
     qrFooterCaption: 'QR Genio by Innovexa Technologies — Google Play se download karne ke liye tap karein.',
+    soulCardTitlePrefix: 'Mazeed Quotes Search Karein',
+    soulCardTitleHighlight: 'Soul Voice Se',
+    soulCardSubtitle:
+      'Agar aap Naye Saal 2027 ke liye mazeed quotes search karna ya naye quotes download karna chahte hain to hamari Quotes App try karein!',
+    soulFeature1: 'New Year 2027, pyar, family aur dosti ke hazaron quotes search karein',
+    soulFeature2: 'Naye quotes aur status cards asaani se download aur share karein',
+    soulFeature3: 'Har mood aur mauqe ke liye khubsurat quotes collections',
+    soulPlayEyebrow: 'SOUL VOICE FREE DOWNLOAD KAREIN',
+    soulFooterCaption: 'Soul Voice by Innovexa Technologies — naye quotes download karne ke liye Google Play par dekhein.',
     shareModalTitle: 'Apna 2027 Greeting Card Banayein',
     shareModalSubtitle:
       'Category chunein ya khud add karein, quote aur card ka background color ya aesthetic image select kar ke apna naam attach karein.',
@@ -338,7 +364,7 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     bestWishesByLabel: 'نیک تمنائیں از',
     personalNoteLabel: 'خاص پیغام',
     viewsLabel: 'مرتبہ کھولا گیا',
-    sendYourOwnBtn: 'اپنا کارڈ بھی بھیجیں',
+    sendYourOwnBtn: 'کارڈ بھیجیں',
     exploreEyebrow: 'مزید آپشنز دیکھیں',
     exploreTitle: 'اپنا کارڈ بنائیں اور سرپرائز دیں',
     exploreSubtitle:
@@ -360,6 +386,15 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     qrPlayEyebrow: 'QR GENIO مفت ڈاؤن لوڈ کریں',
     qrPlayTitle: 'گوگل پلے اسٹور پر دیکھیں',
     qrFooterCaption: 'QR Genio از Innovexa Technologies — گوگل پلے سے ڈاؤن لوڈ کرنے کے لیے ٹیپ کریں۔',
+    soulCardTitlePrefix: 'مزید اقوال تلاش کریں',
+    soulCardTitleHighlight: 'Soul Voice کے ساتھ',
+    soulCardSubtitle:
+      'اگر آپ نئے سال 2027 کے لیے مزید خوبصورت اقوال تلاش کرنا یا نئے کوٹس ڈاؤن لوڈ کرنا چاہتے ہیں تو ہماری کوٹس ایپ استعمال کریں!',
+    soulFeature1: 'نئے سال 2027، محبت، فیملی اور دوستی کے ہزاروں اقوال سرچ کریں',
+    soulFeature2: 'نئے کوٹس اور خوبصورت اسٹیٹس کارڈز آسانی سے ڈاؤن لوڈ کریں',
+    soulFeature3: 'ہر موقع اور احساس کے لیے خاص اقوال کا شاندار مجموعہ',
+    soulPlayEyebrow: 'SOUL VOICE مفت ڈاؤن لوڈ کریں',
+    soulFooterCaption: 'Soul Voice از Innovexa Technologies — نئے اقوال ڈاؤن لوڈ کرنے کے لیے گوگل پلے پر دیکھیں۔',
     shareModalTitle: 'اپنا 2027 گریٹنگ کارڈ بنائیں',
     shareModalSubtitle:
       'کیٹگری چنیں یا خود لکھیں، قول اور کارڈ کا بیک گراؤنڈ رنگ یا خوبصورت تصویر منتخب کر کے اپنا نام شامل کریں۔',
