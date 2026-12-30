@@ -36,7 +36,6 @@ body {
   background-color: var(--bg-obsidian);
   color: var(--text-primary);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -220,11 +219,16 @@ html.has-custom-cursor label {
   overflow-x: clip;
 }
 
-.scene-3d-canvas {
+.scene-3d-canvas,
+.scene-3d-fallback {
   position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, #121738 0%, #050711 72%);
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  contain: strict;
 }
 
 .scene-3d-canvas canvas {
@@ -253,12 +257,17 @@ html.has-custom-cursor label {
 
 .tilt-card-3d {
   position: relative;
-  transform-style: preserve-3d;
 }
 
-.tilt-card-3d:hover {
-  border-color: var(--glass-border-strong);
-  will-change: transform;
+@media (hover: hover) and (pointer: fine) {
+  .tilt-card-3d {
+    transform-style: preserve-3d;
+  }
+
+  .tilt-card-3d:hover {
+    border-color: var(--glass-border-strong);
+    will-change: transform;
+  }
 }
 
 .tilt-card-glare {

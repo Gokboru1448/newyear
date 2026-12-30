@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, Check, PartyPopper, Share2 } from 'lucide-react';
 import { NEW_YEAR_QUOTES, getPersonalizedQuoteForName, getQuoteById } from '../shared/quotes.js';
 import type { CardImageId, CardThemeId, Language } from '../shared/types.js';
@@ -6,9 +6,8 @@ import { CountdownPanel } from './components/CountdownPanel.js';
 import { CustomCursor } from './components/CustomCursor.js';
 import { HeaderBar } from './components/HeaderBar.js';
 import { NameGateModal } from './components/NameGateModal.js';
-import { NewYearScene3D, type NewYearSceneHandle } from './components/NewYearScene3D.js';
+import type { NewYearSceneHandle } from './components/NewYearScene3D.js';
 import { QrGenioCard } from './components/QrGenioCard.js';
-import { ShareWishModal } from './components/ShareWishModal.js';
 import { TiltCard3D } from './components/TiltCard3D.js';
 import { WishCard } from './components/WishCard.js';
 import { useSoundEffect } from './hooks/useSoundEffect.js';
@@ -18,6 +17,25 @@ import {
   parseShareFromLocation,
   type IncomingShareData,
 } from './utils/shareUrl.js';
+
+const LazyNewYearScene3D = lazy(() => import('./components/NewYearScene3D.js'));
+const LazyShareWishModal = lazy(() =>
+  import('./components/ShareWishModal.js').then((m) => ({ default: m.ShareWishModal })),
+);
+
+const URDU_FONT_LINK_ID = 'ny2027-urdu-fonts';
+const URDU_FONT_HREF =
+  'https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap';
+
+function ensureUrduFontsLoaded(): void {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(URDU_FONT_LINK_ID)) return;
+  const link = document.createElement('link');
+  link.id = URDU_FONT_LINK_ID;
+  link.rel = 'stylesheet';
+  link.href = URDU_FONT_HREF;
+  document.head.appendChild(link);
+}
 
 function getInitialLanguage(sharedLang?: Language): Language {
   if (sharedLang) return sharedLang;
@@ -72,6 +90,9 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.lang = lang === 'roman' ? 'en' : lang;
     document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+    if (lang === 'ur') {
+      ensureUrduFontsLoaded();
+    }
     try {
       window.localStorage.setItem('ny2027_lang', lang);
     } catch {
@@ -136,7 +157,7 @@ export const App: React.FC = () => {
       return next.id;
     });
     setQuotePulseKey((k) => k + 1);
-    sceneRef.current?.launchBurst(0.5, 0.35, 95);
+    sceneRef.current?.launchBurst(0.5, 0.35, 80);
     playSparkleChime();
   }, [playSparkleChime]);
 
@@ -187,11 +208,13 @@ export const App: React.FC = () => {
     <div className={`app-shell ${lang === 'ur' ? 'is-rtl' : 'is-ltr'}`}>
       <CustomCursor />
 
-      <NewYearScene3D
-        ref={sceneRef}
-        unlocked={unlocked}
-        onCanvasClickBurst={handleCanvasClickBurst}
-      />
+      <Suspense fallback={<div className="scene-3d-fallback" aria-hidden="true" />}>
+        <LazyNewYearScene3D
+          ref={sceneRef}
+          unlocked={unlocked}
+          onCanvasClickBurst={handleCanvasClickBurst}
+        />
+      </Suspense>
 
       <HeaderBar
         lang={lang}
@@ -214,7 +237,6 @@ export const App: React.FC = () => {
         />
       ) : (
         <main className="main-stage">
-          {/* Section 1: Dedicated Above-the-Fold 2027 Hero & Countdown Landing */}
           <section className="hero-landing-stage">
             <div className="hero-section">
               <div className="pill-badge hero-pill">
@@ -256,7 +278,6 @@ export const App: React.FC = () => {
             </div>
           </section>
 
-          {/* Section 2: Personalized Greeting Card */}
           <section id="wish-card-section" className="wish-section section-anchor">
             <WishCard
               lang={lang}
@@ -275,7 +296,6 @@ export const App: React.FC = () => {
             />
           </section>
 
-          {/* Section 3: Explore Options (2-Column Professional Grid) */}
           <section id="explore-section" className="explore-section section-anchor">
             <div className="explore-section-head">
               <span className="section-eyebrow">{t.exploreEyebrow}</span>
@@ -349,16 +369,20 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      <ShareWishModal
-        isOpen={shareModalOpen}
-        lang={lang}
-        t={t}
-        defaultSenderName={visitorName}
-        activeQuoteId={activeQuoteId}
-        onClose={() => setShareModalOpen(false)}
-        onShareGenerated={playShareSuccessChime}
-        onPreviewAsRecipient={handlePreviewAsRecipient}
-      />
+      {shareModalOpen && (
+        <Suspense fallback={null}>
+          <LazyShareWishModal
+            isOpen={shareModalOpen}
+            lang={lang}
+            t={t}
+            defaultSenderName={visitorName}
+            activeQuoteId={activeQuoteId}
+            onClose={() => setShareModalOpen(false)}
+            onShareGenerated={playShareSuccessChime}
+            onPreviewAsRecipient={handlePreviewAsRecipient}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

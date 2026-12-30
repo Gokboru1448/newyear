@@ -52,6 +52,7 @@ export interface CardImageMeta {
   id: CardImageId;
   label: TrilingualText;
   src: string;
+  thumbSrc: string;
   accentHex: string;
   secondaryHex: string;
 }

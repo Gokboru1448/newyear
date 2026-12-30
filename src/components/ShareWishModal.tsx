@@ -675,9 +675,11 @@ export const ShareWishModal: React.FC<ShareWishModalProps> = ({
                       }}
                     >
                       <img
-                        src={img.src}
+                        src={img.thumbSrc}
                         alt={img.label[lang]}
                         className="card-image-thumb"
+                        loading="eager"
+                        decoding="async"
                       />
                       <span className="card-image-overlay" />
                       {active && (

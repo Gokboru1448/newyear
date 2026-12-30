@@ -318,6 +318,17 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
 
         let pointerX = 0;
         let pointerY = 0;
+        let isScrolling = false;
+        let scrollIdleTimer = 0;
+        let isMobile = window.innerWidth <= 768;
+
+        const onScroll = () => {
+          isScrolling = true;
+          if (scrollIdleTimer) window.clearTimeout(scrollIdleTimer);
+          scrollIdleTimer = window.setTimeout(() => {
+            isScrolling = false;
+          }, 95);
+        };
 
         const onPointerMove = (e: PointerEvent) => {
           if (e.pointerType && e.pointerType !== 'mouse') return;
@@ -340,97 +351,106 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
         };
 
         const onResize = () => {
+          isMobile = window.innerWidth <= 768;
           camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
           camera.updateProjectionMatrix();
           renderer.setPixelRatio(computeDpr());
           renderer.setSize(window.innerWidth, window.innerHeight);
         };
 
+        window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('pointermove', onPointerMove, { passive: true });
         window.addEventListener('click', onWindowClick);
         window.addEventListener('resize', onResize, { passive: true });
 
         const autoInterval = window.setInterval(() => {
-          if (document.hidden) return;
+          if (document.hidden || isScrolling) return;
           if (unlockedRef.current) {
-            spawnBurst(0.15 + Math.random() * 0.7, 0.16 + Math.random() * 0.42, 75);
+            spawnBurst(0.15 + Math.random() * 0.7, 0.16 + Math.random() * 0.42, 70);
           } else if (Math.random() > 0.45) {
-            spawnBurst(0.18 + Math.random() * 0.64, 0.2 + Math.random() * 0.36, 55);
+            spawnBurst(0.18 + Math.random() * 0.64, 0.2 + Math.random() * 0.36, 50);
           }
         }, 3200);
 
         let rafId = 0;
+        let lastRenderAt = 0;
         const clock = new THREE.Clock();
 
-        const renderLoop = () => {
-          if (!document.hidden) {
-            const elapsed = clock.getElapsedTime();
+        const renderLoop = (nowMs: number) => {
+          rafId = window.requestAnimationFrame(renderLoop);
+          if (document.hidden || isScrolling) return;
 
-            camera.position.x += (pointerX * 1.6 - camera.position.x) * 0.045;
-            camera.position.y += (-pointerY * 1.0 - camera.position.y) * 0.045;
-            camera.lookAt(0, 0, -2);
+          // Cap mobile WebGL at ~30fps so touch-scrolling & DOM rendering stay silky smooth
+          const minInterval = isMobile ? 32 : 16;
+          if (nowMs - lastRenderAt < minInterval) return;
+          lastRenderAt = nowMs;
 
-            starField.rotation.y = elapsed * 0.016 + pointerX * 0.03;
-            starField.rotation.x = Math.sin(elapsed * 0.12) * 0.035 - pointerY * 0.025;
+          const elapsed = clock.getElapsedTime();
 
-            astrolabeGroup.rotation.y = elapsed * 0.16 + pointerX * 0.26;
-            astrolabeGroup.rotation.x = Math.sin(elapsed * 0.32) * 0.12 + pointerY * 0.2;
-            outerRing.rotation.z = elapsed * 0.2;
-            midRing.rotation.x = elapsed * 0.25;
-            innerRing.rotation.y = -elapsed * 0.3;
-            crystalMesh.rotation.y = -elapsed * 0.4;
-            crystalMesh.rotation.x = elapsed * 0.26;
-            orbitPoints.rotation.y = -elapsed * 0.22;
+          camera.position.x += (pointerX * 1.6 - camera.position.x) * 0.045;
+          camera.position.y += (-pointerY * 1.0 - camera.position.y) * 0.045;
+          camera.lookAt(0, 0, -2);
 
-            if (hasActiveParticles) {
-              let stillAlive = false;
-              for (let i = 0; i < MAX_FIREWORK_PARTICLES; i += 1) {
-                const p = pool[i];
-                const i3 = i * 3;
-                if (!p.active) continue;
+          starField.rotation.y = elapsed * 0.016 + pointerX * 0.03;
+          starField.rotation.x = Math.sin(elapsed * 0.12) * 0.035 - pointerY * 0.025;
 
-                p.vx *= 0.985;
-                p.vy = p.vy * 0.985 - 0.0026;
-                p.vz *= 0.985;
-                p.x += p.vx;
-                p.y += p.vy;
-                p.z += p.vz;
-                p.life -= p.decay;
+          astrolabeGroup.rotation.y = elapsed * 0.16 + pointerX * 0.26;
+          astrolabeGroup.rotation.x = Math.sin(elapsed * 0.32) * 0.12 + pointerY * 0.2;
+          outerRing.rotation.z = elapsed * 0.2;
+          midRing.rotation.x = elapsed * 0.25;
+          innerRing.rotation.y = -elapsed * 0.3;
+          crystalMesh.rotation.y = -elapsed * 0.4;
+          crystalMesh.rotation.x = elapsed * 0.26;
+          orbitPoints.rotation.y = -elapsed * 0.22;
 
-                if (p.life <= 0) {
-                  p.active = false;
-                  fwPositions[i3 + 2] = 9999;
-                  fwColors[i3] = 0;
-                  fwColors[i3 + 1] = 0;
-                  fwColors[i3 + 2] = 0;
-                } else {
-                  stillAlive = true;
-                  fwPositions[i3] = p.x;
-                  fwPositions[i3 + 1] = p.y;
-                  fwPositions[i3 + 2] = p.z;
-                  fwColors[i3] = p.r * p.life;
-                  fwColors[i3 + 1] = p.g * p.life;
-                  fwColors[i3 + 2] = p.b * p.life;
-                }
+          if (hasActiveParticles) {
+            let stillAlive = false;
+            for (let i = 0; i < MAX_FIREWORK_PARTICLES; i += 1) {
+              const p = pool[i];
+              const i3 = i * 3;
+              if (!p.active) continue;
+
+              p.vx *= 0.985;
+              p.vy = p.vy * 0.985 - 0.0026;
+              p.vz *= 0.985;
+              p.x += p.vx;
+              p.y += p.vy;
+              p.z += p.vz;
+              p.life -= p.decay;
+
+              if (p.life <= 0) {
+                p.active = false;
+                fwPositions[i3 + 2] = 9999;
+                fwColors[i3] = 0;
+                fwColors[i3 + 1] = 0;
+                fwColors[i3 + 2] = 0;
+              } else {
+                stillAlive = true;
+                fwPositions[i3] = p.x;
+                fwPositions[i3 + 1] = p.y;
+                fwPositions[i3 + 2] = p.z;
+                fwColors[i3] = p.r * p.life;
+                fwColors[i3 + 1] = p.g * p.life;
+                fwColors[i3 + 2] = p.b * p.life;
               }
-
-              fwGeo.attributes.position.needsUpdate = true;
-              fwGeo.attributes.color.needsUpdate = true;
-              hasActiveParticles = stillAlive;
             }
 
-            renderer.render(scene, camera);
+            fwGeo.attributes.position.needsUpdate = true;
+            fwGeo.attributes.color.needsUpdate = true;
+            hasActiveParticles = stillAlive;
           }
 
-          rafId = window.requestAnimationFrame(renderLoop);
+          renderer.render(scene, camera);
         };
 
         rafId = window.requestAnimationFrame(renderLoop);
 
         cleanupFn = () => {
           spawnBurstFnRef.current = null;
+          if (scrollIdleTimer) window.clearTimeout(scrollIdleTimer);
           window.clearInterval(autoInterval);
           window.cancelAnimationFrame(rafId);
+          window.removeEventListener('scroll', onScroll);
           window.removeEventListener('pointermove', onPointerMove);
           window.removeEventListener('click', onWindowClick);
           window.removeEventListener('resize', onResize);
@@ -499,3 +519,5 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
 );
 
 NewYearScene3D.displayName = 'NewYearScene3D';
+
+export default NewYearScene3D;

@@ -186,6 +186,8 @@ export function parseShareFromLocation(search: string): {
   return { shareId, fallback: null };
 }
 
+let apiAvailableHint: boolean | null = null;
+
 export async function createShareLink(payload: SharePayload): Promise<{
   url: string;
   record: ShareRecord | null;
@@ -195,23 +197,37 @@ export async function createShareLink(payload: SharePayload): Promise<{
   url.search = '';
   url.hash = '';
 
+  if (apiAvailableHint === false) {
+    url.searchParams.set('d', fallbackToken);
+    return { url: url.toString(), record: null };
+  }
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 1400);
+
   try {
     const response = await fetch('/api/shares', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
 
     if (response.ok) {
+      apiAvailableHint = true;
       const data = (await response.json()) as CreateShareResponse;
       if (data.ok && data.share) {
         url.searchParams.set('s', data.share.id);
         url.searchParams.set('d', fallbackToken);
         return { url: url.toString(), record: data.share };
       }
+    } else if (response.status === 404 || response.status === 405) {
+      apiAvailableHint = false;
     }
   } catch {
-    // Graceful static fallback when Node API is unavailable
+    // Graceful instant static fallback when Node API is unavailable
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 
   url.searchParams.set('d', fallbackToken);
@@ -219,9 +235,20 @@ export async function createShareLink(payload: SharePayload): Promise<{
 }
 
 export async function fetchShareRecord(shareId: string): Promise<IncomingShareData | null> {
+  if (apiAvailableHint === false) return null;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 1400);
   try {
-    const response = await fetch(`/api/shares/${encodeURIComponent(shareId)}`);
-    if (!response.ok) return null;
+    const response = await fetch(`/api/shares/${encodeURIComponent(shareId)}`, {
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      if (response.status === 404 || response.status === 405) {
+        apiAvailableHint = false;
+      }
+      return null;
+    }
+    apiAvailableHint = true;
     const data = (await response.json()) as GetShareResponse;
     if (!data.ok || !data.share) return null;
     return {
@@ -240,5 +267,7 @@ export async function fetchShareRecord(shareId: string): Promise<IncomingShareDa
     };
   } catch {
     return null;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 }
