@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowLeft, Share2, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, Check, PartyPopper, Share2 } from 'lucide-react';
 import { NEW_YEAR_QUOTES, getPersonalizedQuoteForName, getQuoteById } from '../shared/quotes.js';
-import type { Language } from '../shared/types.js';
+import type { CardImageId, CardThemeId, Language } from '../shared/types.js';
 import { CountdownPanel } from './components/CountdownPanel.js';
 import { CustomCursor } from './components/CustomCursor.js';
 import { HeaderBar } from './components/HeaderBar.js';
 import { NameGateModal } from './components/NameGateModal.js';
 import { NewYearScene3D, type NewYearSceneHandle } from './components/NewYearScene3D.js';
+import { QrGenioCard } from './components/QrGenioCard.js';
 import { ShareWishModal } from './components/ShareWishModal.js';
+import { TiltCard3D } from './components/TiltCard3D.js';
 import { WishCard } from './components/WishCard.js';
 import { useSoundEffect } from './hooks/useSoundEffect.js';
 import { TRANSLATIONS } from './i18n/translations.js';
@@ -21,7 +23,7 @@ function getInitialLanguage(sharedLang?: Language): Language {
   if (sharedLang) return sharedLang;
   try {
     const saved = window.localStorage.getItem('ny2027_lang');
-    if (saved === 'ur' || saved === 'en') return saved;
+    if (saved === 'ur' || saved === 'roman' || saved === 'en') return saved;
   } catch {
     // Ignore storage restriction
   }
@@ -41,18 +43,34 @@ export const App: React.FC = () => {
   const [activeQuoteId, setActiveQuoteId] = useState<number>(
     initialParsed.fallback?.quoteId ?? NEW_YEAR_QUOTES[0].id,
   );
+  const [customQuoteOverride, setCustomQuoteOverride] = useState<string | undefined>(
+    initialParsed.fallback?.customQuote,
+  );
+  const [useCustomCatQuote, setUseCustomCatQuote] = useState<boolean>(
+    Boolean(initialParsed.fallback?.customCategory && !initialParsed.fallback?.customQuote),
+  );
+  const [activeCardTheme, setActiveCardTheme] = useState<CardThemeId | undefined>(
+    initialParsed.fallback?.cardTheme,
+  );
+  const [activeCardImage, setActiveCardImage] = useState<CardImageId | undefined>(
+    initialParsed.fallback?.cardImage,
+  );
   const [quotePulseKey, setQuotePulseKey] = useState(0);
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(false);
 
   const sceneRef = useRef<NewYearSceneHandle | null>(null);
-  const { playSparkleChime, playFireworkPop } = useSoundEffect(soundEnabled);
+  const {
+    playFireworkBurst,
+    playGrandFireworks,
+    playShareSuccessChime,
+    playSparkleChime,
+  } = useSoundEffect();
 
   const t = TRANSLATIONS[lang];
   const unlocked = visitorName.length > 0;
 
   useEffect(() => {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === 'roman' ? 'en' : lang;
     document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
     try {
       window.localStorage.setItem('ny2027_lang', lang);
@@ -68,6 +86,10 @@ export const App: React.FC = () => {
       if (!active || !record) return;
       setIncomingShare(record);
       setActiveQuoteId(record.quoteId);
+      setCustomQuoteOverride(record.customQuote);
+      setUseCustomCatQuote(Boolean(record.customCategory && !record.customQuote));
+      setActiveCardTheme(record.cardTheme);
+      setActiveCardImage(record.cardImage);
       setLang(record.language);
     });
     return () => {
@@ -77,12 +99,15 @@ export const App: React.FC = () => {
 
   const activeQuote = useMemo(() => getQuoteById(activeQuoteId), [activeQuoteId]);
 
-  const handleToggleLanguage = useCallback(() => {
-    setLang((prev) => (prev === 'en' ? 'ur' : 'en'));
+  const handleChangeLanguage = useCallback((nextLang: Language) => {
+    setLang(nextLang);
   }, []);
 
-  const handleToggleSound = useCallback(() => {
-    setSoundEnabled((prev) => !prev);
+  const handleJumpToSection = useCallback((sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }, []);
 
   const handleSubmitName = useCallback(
@@ -91,15 +116,20 @@ export const App: React.FC = () => {
       if (!incomingShare) {
         const personalized = getPersonalizedQuoteForName(name);
         setActiveQuoteId(personalized.id);
+        setCustomQuoteOverride(undefined);
+        setUseCustomCatQuote(false);
       }
       setQuotePulseKey((k) => k + 1);
+      window.scrollTo({ top: 0, behavior: 'auto' });
       sceneRef.current?.launchGrandCelebration();
-      playSparkleChime();
+      playGrandFireworks();
     },
-    [incomingShare, playSparkleChime],
+    [incomingShare, playGrandFireworks],
   );
 
   const handleNextQuote = useCallback(() => {
+    setCustomQuoteOverride(undefined);
+    setUseCustomCatQuote(false);
     setActiveQuoteId((currentId) => {
       const idx = NEW_YEAR_QUOTES.findIndex((q) => q.id === currentId);
       const next = NEW_YEAR_QUOTES[(idx + 1) % NEW_YEAR_QUOTES.length];
@@ -112,12 +142,12 @@ export const App: React.FC = () => {
 
   const handleLaunchFireworks = useCallback(() => {
     sceneRef.current?.launchGrandCelebration();
-    playFireworkPop();
-  }, [playFireworkPop]);
+    playGrandFireworks();
+  }, [playGrandFireworks]);
 
   const handleCanvasClickBurst = useCallback(() => {
-    playFireworkPop();
-  }, [playFireworkPop]);
+    playFireworkBurst(0);
+  }, [playFireworkBurst]);
 
   const handleResetName = useCallback(() => {
     setVisitorName('');
@@ -129,6 +159,10 @@ export const App: React.FC = () => {
     window.history.pushState({}, '', `${parsedUrl.pathname}${parsedUrl.search}`);
     const parsed = parseShareFromLocation(parsedUrl.search);
     setIncomingShare(parsed.fallback);
+    setCustomQuoteOverride(parsed.fallback?.customQuote);
+    setUseCustomCatQuote(Boolean(parsed.fallback?.customCategory && !parsed.fallback?.customQuote));
+    setActiveCardTheme(parsed.fallback?.cardTheme);
+    setActiveCardImage(parsed.fallback?.cardImage);
     if (parsed.fallback) {
       setActiveQuoteId(parsed.fallback.quoteId);
       setLang(parsed.fallback.language);
@@ -138,6 +172,10 @@ export const App: React.FC = () => {
         if (!record) return;
         setIncomingShare(record);
         setActiveQuoteId(record.quoteId);
+        setCustomQuoteOverride(record.customQuote);
+        setUseCustomCatQuote(Boolean(record.customCategory && !record.customQuote));
+        setActiveCardTheme(record.cardTheme);
+        setActiveCardImage(record.cardImage);
         setLang(record.language);
       });
     }
@@ -161,12 +199,11 @@ export const App: React.FC = () => {
         lang={lang}
         t={t}
         unlocked={unlocked}
-        soundEnabled={soundEnabled}
-        onToggleLanguage={handleToggleLanguage}
-        onToggleSound={handleToggleSound}
+        onChangeLanguage={handleChangeLanguage}
         onLaunchFireworks={handleLaunchFireworks}
         onOpenShare={() => setShareModalOpen(true)}
         onResetName={handleResetName}
+        onJumpToSection={handleJumpToSection}
       />
 
       {!unlocked ? (
@@ -174,45 +211,64 @@ export const App: React.FC = () => {
           lang={lang}
           t={t}
           hasIncomingShare={Boolean(incomingShare)}
-          onToggleLanguage={handleToggleLanguage}
+          onChangeLanguage={handleChangeLanguage}
           onSubmitName={handleSubmitName}
         />
       ) : (
         <main className="main-stage">
-          <section className="hero-section">
-            <div className="pill-badge hero-pill">
-              <Sparkles size={14} />
-              <span>{t.heroBadge}</span>
+          {/* Section 1: Dedicated Above-the-Fold 2027 Hero & Countdown Landing */}
+          <section className="hero-landing-stage">
+            <div className="hero-section">
+              <div className="pill-badge hero-pill">
+                <PartyPopper size={14} />
+                <span>{t.heroBadge}</span>
+              </div>
+
+              <div className="hero-3d-year-wrap" aria-hidden="true">
+                <span className="hero-3d-year-shadow">2027</span>
+                <span className="hero-3d-year">2027</span>
+              </div>
+
+              <h1
+                className={`hero-greeting ${
+                  lang === 'ur' ? 'font-urdu-display' : 'font-display'
+                }`}
+              >
+                {t.heroGreetingPrefix}{' '}
+                <span className="hero-visitor-name">{visitorName}</span>
+                {t.heroGreetingSuffix}
+              </h1>
+
+              <p className={`hero-subtitle ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
+                {t.heroSubtitle}
+              </p>
             </div>
 
-            <div className="hero-3d-year-wrap" aria-hidden="true">
-              <span className="hero-3d-year-shadow">2027</span>
-              <span className="hero-3d-year">2027</span>
+            <CountdownPanel lang={lang} t={t} />
+
+            <div className="hero-scroll-cta-wrap">
+              <button
+                type="button"
+                className="btn-glass hero-scroll-btn"
+                onClick={() => handleJumpToSection('wish-card-section')}
+              >
+                <span>{incomingShare ? t.heroExploreSharedBtn : t.heroExploreBtn}</span>
+                <ArrowDown size={16} className="hero-scroll-arrow" />
+              </button>
             </div>
-
-            <h1
-              className={`hero-greeting ${
-                lang === 'ur' ? 'font-urdu-display' : 'font-display'
-              }`}
-            >
-              {t.heroGreetingPrefix}{' '}
-              <span className="hero-visitor-name">{visitorName}</span>
-              {t.heroGreetingSuffix}
-            </h1>
-
-            <p className={`hero-subtitle ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
-              {t.heroSubtitle}
-            </p>
           </section>
 
-          <CountdownPanel lang={lang} t={t} />
-
-          <section className="wish-section">
+          {/* Section 2: Personalized Greeting Card */}
+          <section id="wish-card-section" className="wish-section section-anchor">
             <WishCard
               lang={lang}
               t={t}
               visitorName={visitorName}
               quote={activeQuote}
+              customQuoteText={customQuoteOverride}
+              useCustomCategoryQuote={useCustomCatQuote}
+              cardTheme={activeCardTheme}
+              cardImage={activeCardImage}
               incomingShare={incomingShare}
               quotePulseKey={quotePulseKey}
               onNextQuote={handleNextQuote}
@@ -221,29 +277,76 @@ export const App: React.FC = () => {
             />
           </section>
 
-          <section className="share-cta-section">
-            <div className="share-cta-banner glass-panel glass-interactive">
-              <div className="share-cta-copy">
-                <h2 className={lang === 'ur' ? 'font-urdu-display' : 'font-display'}>
-                  {t.shareCardCtaTitle}
-                </h2>
-                <p className={lang === 'ur' ? 'font-urdu-ui' : ''}>{t.shareCardCtaDesc}</p>
-              </div>
-              <button
-                type="button"
-                className="btn-gold btn-cta-large"
-                onClick={() => setShareModalOpen(true)}
-              >
-                <Share2 size={17} />
-                <span>{t.shareCardCtaBtn}</span>
-                {lang === 'ur' ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}
-              </button>
+          {/* Section 3: Explore Options (2-Column Professional Grid) */}
+          <section id="explore-section" className="explore-section section-anchor">
+            <div className="explore-section-head">
+              <span className="section-eyebrow">{t.exploreEyebrow}</span>
+              <h2 className={`explore-heading ${lang === 'ur' ? 'font-urdu-display' : 'font-display'}`}>
+                {t.exploreTitle}
+              </h2>
+              <p className={`explore-sub ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
+                {t.exploreSubtitle}
+              </p>
+            </div>
+
+            <div className="explore-grid">
+              <TiltCard3D className="explore-card glass-panel glass-interactive" maxTiltDeg={4}>
+                <div className="explore-card-inner">
+                  <span className="pill-badge">
+                    <Share2 size={13} />
+                    <span>{t.brandTag}</span>
+                  </span>
+                  <h3
+                    className={`explore-card-title ${
+                      lang === 'ur' ? 'font-urdu-display' : 'font-display'
+                    }`}
+                  >
+                    {t.shareCardCtaTitle}
+                  </h3>
+                  <p className={`explore-card-desc ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
+                    {t.shareCardCtaDesc}
+                  </p>
+
+                  <ul className={`qr-feature-list ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
+                    <li>
+                      <Check size={16} className="feature-check-icon" />
+                      <span>{t.shareFeature1}</span>
+                    </li>
+                    <li>
+                      <Check size={16} className="feature-check-icon" />
+                      <span>{t.shareFeature2}</span>
+                    </li>
+                    <li>
+                      <Check size={16} className="feature-check-icon" />
+                      <span>{t.shareFeature3}</span>
+                    </li>
+                  </ul>
+
+                  <div className="explore-card-actions">
+                    <button
+                      type="button"
+                      className="btn-gold btn-full"
+                      onClick={() => setShareModalOpen(true)}
+                    >
+                      <Share2 size={17} />
+                      <span>{t.shareCardCtaBtn}</span>
+                      {lang === 'ur' ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}
+                    </button>
+                  </div>
+                </div>
+              </TiltCard3D>
+
+              <QrGenioCard lang={lang} t={t} />
             </div>
           </section>
 
           <footer className="site-footer">
-            <p className="footer-interactive-tip">{t.interactiveHint}</p>
-            <p className="footer-meta">{t.footerNote}</p>
+            <p className={`footer-brand-line ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
+              {t.footerMadeBy}
+            </p>
+            <p className={`footer-copyright-line ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
+              {t.footerCopyright}
+            </p>
           </footer>
         </main>
       )}
@@ -255,6 +358,7 @@ export const App: React.FC = () => {
         defaultSenderName={visitorName}
         activeQuoteId={activeQuoteId}
         onClose={() => setShareModalOpen(false)}
+        onShareGenerated={playShareSuccessChime}
         onPreviewAsRecipient={handlePreviewAsRecipient}
       />
     </div>

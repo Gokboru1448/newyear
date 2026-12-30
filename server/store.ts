@@ -3,11 +3,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { SharePayload, ShareRecord } from '../shared/types.js';
 
-/**
- * Persistence abstraction for shared New Year wishes.
- * Uses local JSON storage out-of-the-box so the Node.js server needs zero external setup,
- * and can be swapped with Supabase or Firebase by implementing the same interface.
- */
 export interface ShareStore {
   create(payload: SharePayload): Promise<ShareRecord>;
   findAndIncrementView(id: string): Promise<ShareRecord | null>;
@@ -44,9 +39,27 @@ export class JsonFileShareStore implements ShareStore {
 
   private async writeAll(data: StoredSchema): Promise<void> {
     await fs.mkdir(path.dirname(this.filePath), { recursive: true });
-    const tempPath = `${this.filePath}.tmp`;
-    await fs.writeFile(tempPath, JSON.stringify(data, null, 2), 'utf8');
-    await fs.rename(tempPath, this.filePath);
+    const serialized = JSON.stringify(data, null, 2);
+    const tempPath = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
+    await fs.writeFile(tempPath, serialized, 'utf8');
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      try {
+        await fs.rename(tempPath, this.filePath);
+        return;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code === 'EPERM' || code === 'EBUSY' || code === 'EACCES') {
+          await new Promise((r) => setTimeout(r, 20 * (attempt + 1)));
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    // Windows Defender fallback if rename target stays briefly locked
+    await fs.writeFile(this.filePath, serialized, 'utf8');
+    await fs.rm(tempPath, { force: true }).catch(() => undefined);
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -66,7 +79,13 @@ export class JsonFileShareStore implements ShareStore {
         id,
         senderName: payload.senderName,
         quoteId: payload.quoteId,
+        categoryId: payload.categoryId,
+        customCategory: payload.customCategory,
+        customCategoryQuoteIndex: payload.customCategoryQuoteIndex,
+        customQuote: payload.customQuote,
         customMessage: payload.customMessage,
+        cardTheme: payload.cardTheme,
+        cardImage: payload.cardImage,
         language: payload.language,
         createdAt: new Date().toISOString(),
         views: 0,

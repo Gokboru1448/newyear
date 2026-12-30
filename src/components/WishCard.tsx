@@ -1,8 +1,12 @@
 import React from 'react';
-import { Eye, HeartHandshake, Quote, RefreshCw, Share2, Sparkles } from 'lucide-react';
-import type { Language, NewYearQuote } from '../../shared/types.js';
+import { Award, Download, Eye, HeartHandshake, PartyPopper, Quote, RefreshCw, Share2 } from 'lucide-react';
+import { analyzeCustomCategory } from '../../shared/categoryQuotes.js';
+import { getCategoryMeta } from '../../shared/quotes.js';
+import type { CardImageId, CardThemeId, Language, NewYearQuote } from '../../shared/types.js';
 import type { TranslationBundle } from '../i18n/translations.js';
+import { downloadGreetingCardPng } from '../utils/downloadCard.js';
 import type { IncomingShareData } from '../utils/shareUrl.js';
+import { CardArtwork } from './CardArtwork.js';
 import { TiltCard3D } from './TiltCard3D.js';
 
 interface WishCardProps {
@@ -10,6 +14,10 @@ interface WishCardProps {
   t: TranslationBundle;
   visitorName: string;
   quote: NewYearQuote;
+  customQuoteText?: string;
+  useCustomCategoryQuote?: boolean;
+  cardTheme?: CardThemeId;
+  cardImage?: CardImageId;
   incomingShare: IncomingShareData | null;
   quotePulseKey: number;
   onNextQuote: () => void;
@@ -22,37 +30,73 @@ export const WishCard: React.FC<WishCardProps> = ({
   t,
   visitorName,
   quote,
+  customQuoteText,
+  useCustomCategoryQuote = false,
+  cardTheme,
+  cardImage,
   incomingShare,
   quotePulseKey,
   onNextQuote,
   onBurst,
   onOpenShare,
 }) => {
+  const displayCategory = incomingShare?.customCategory
+    ? incomingShare.customCategory
+    : incomingShare?.categoryId
+      ? getCategoryMeta(incomingShare.categoryId).label[lang]
+      : quote.category[lang];
+
+  const resolvedCustomCatQuote =
+    useCustomCategoryQuote && incomingShare?.customCategory
+      ? (
+          analyzeCustomCategory(incomingShare.customCategory).quotes[
+            incomingShare.customCategoryQuoteIndex ?? 0
+          ] ?? analyzeCustomCategory(incomingShare.customCategory).quotes[0]
+        )[lang]
+      : undefined;
+
+  const activeText = customQuoteText || resolvedCustomCatQuote || quote.quote[lang];
+  const activeTheme: CardThemeId = cardTheme ?? incomingShare?.cardTheme ?? 'royal-gold';
+  const activeImage: CardImageId | undefined = cardImage ?? incomingShare?.cardImage;
+
+  const handleDownloadCard = () => {
+    void downloadGreetingCardPng({
+      visitorName,
+      senderName: incomingShare?.senderName,
+      categoryLabel: displayCategory,
+      quoteText: activeText,
+      customMessage: incomingShare?.customMessage,
+      themeId: activeTheme,
+      imageId: activeImage,
+      lang,
+    });
+  };
+
   return (
-    <TiltCard3D className="wish-card glass-panel glass-interactive" maxTiltDeg={6}>
+    <TiltCard3D className="wish-card glass-panel glass-interactive" maxTiltDeg={5}>
+      <CardArtwork themeId={activeTheme} imageId={activeImage} />
+
       <div className="wish-card-header">
         <span className="pill-badge">
           <Quote size={13} />
-          <span>{quote.category[lang]}</span>
+          <span>{displayCategory}</span>
         </span>
         <span className="wish-section-label">{t.quoteSectionLabel}</span>
       </div>
 
       <blockquote
-        key={`${quote.id}-${lang}-${quotePulseKey}`}
+        key={`${quote.id}-${activeText}-${lang}-${quotePulseKey}`}
         className={`wish-quote-text animate-quote-in ${
           lang === 'ur' ? 'font-urdu-display' : 'font-serif-editorial'
         }`}
       >
-        “{quote.quote[lang]}”
+        “{activeText}”
       </blockquote>
 
       <div className="wish-recipient-pill">
-        <Sparkles size={14} />
+        <Award size={14} />
         <span className={lang === 'ur' ? 'font-urdu-ui' : ''}>
-          {lang === 'ur'
-            ? `${visitorName} کے لیے سال 2027 کی نیک دعائیں`
-            : `Dedicated to ${visitorName} for an unforgettable 2027`}
+          {t.dedicatedPrefix} <strong>{visitorName}</strong> {t.dedicatedSuffix}
         </span>
       </div>
 
@@ -96,17 +140,22 @@ export const WishCard: React.FC<WishCardProps> = ({
       )}
 
       <div className="wish-actions">
-        <button type="button" className="btn-glass btn-icon-label" onClick={onNextQuote}>
+        <button type="button" className="btn-glass" onClick={onNextQuote}>
           <RefreshCw size={16} />
           <span>{t.newQuoteBtn}</span>
         </button>
 
-        <button type="button" className="btn-glass btn-icon-label" onClick={onBurst}>
-          <Sparkles size={16} />
+        <button type="button" className="btn-glass" onClick={onBurst}>
+          <PartyPopper size={16} />
           <span>{t.celebrateBtn}</span>
         </button>
 
-        <button type="button" className="btn-gold btn-icon-label" onClick={onOpenShare}>
+        <button type="button" className="btn-glass" onClick={handleDownloadCard}>
+          <Download size={16} />
+          <span>{t.downloadCardBtn}</span>
+        </button>
+
+        <button type="button" className="btn-gold" onClick={onOpenShare}>
           <Share2 size={16} />
           <span>{incomingShare ? t.sendYourOwnBtn : t.shareBtn}</span>
         </button>

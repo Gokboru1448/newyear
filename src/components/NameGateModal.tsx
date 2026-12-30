@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowLeft, Gift, Languages, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Gift, PartyPopper } from 'lucide-react';
 import type { Language } from '../../shared/types.js';
 import type { TranslationBundle } from '../i18n/translations.js';
+import { LanguageSwitcher } from './LanguageSwitcher.js';
 import { TiltCard3D } from './TiltCard3D.js';
 
 interface NameGateModalProps {
   lang: Language;
   t: TranslationBundle;
   hasIncomingShare: boolean;
-  onToggleLanguage: () => void;
+  onChangeLanguage: (lang: Language) => void;
   onSubmitName: (name: string) => void;
 }
 
@@ -16,7 +17,7 @@ export const NameGateModal: React.FC<NameGateModalProps> = ({
   lang,
   t,
   hasIncomingShare,
-  onToggleLanguage,
+  onChangeLanguage,
   onSubmitName,
 }) => {
   const [name, setName] = useState('');
@@ -52,21 +53,17 @@ export const NameGateModal: React.FC<NameGateModalProps> = ({
       aria-modal="true"
       aria-labelledby="gate-title"
     >
-      <TiltCard3D className={`gate-card glass-panel glass-interactive ${shaking ? 'is-shaking' : ''}`} maxTiltDeg={5}>
+      <TiltCard3D
+        className={`gate-card glass-panel glass-interactive ${shaking ? 'is-shaking' : ''}`}
+        maxTiltDeg={4.5}
+      >
         <div className="gate-top-row">
           <span className="pill-badge">
-            <Sparkles size={14} />
+            <PartyPopper size={14} />
             <span>{t.gateBadge}</span>
           </span>
 
-          <button
-            type="button"
-            className="btn-glass btn-mini"
-            onClick={onToggleLanguage}
-          >
-            <Languages size={14} />
-            <span className={lang === 'en' ? 'font-urdu-ui' : ''}>{t.switchLangLabel}</span>
-          </button>
+          <LanguageSwitcher lang={lang} onChange={onChangeLanguage} compact />
         </div>
 
         <div className="gate-year-emblem" aria-hidden="true">
@@ -76,7 +73,7 @@ export const NameGateModal: React.FC<NameGateModalProps> = ({
         {hasIncomingShare && (
           <div className="gate-teaser-banner">
             <Gift size={18} className="teaser-icon" />
-            <span>{t.gateSharedTeaser}</span>
+            <span className={lang === 'ur' ? 'font-urdu-ui' : ''}>{t.gateSharedTeaser}</span>
           </div>
         )}
 
@@ -124,7 +121,7 @@ export const NameGateModal: React.FC<NameGateModalProps> = ({
           </button>
         </form>
 
-        <p className="gate-hint">{t.gateHint}</p>
+        <p className={`gate-hint ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>{t.gateCopyright}</p>
       </TiltCard3D>
     </div>
   );

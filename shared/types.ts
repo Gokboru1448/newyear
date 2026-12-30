@@ -1,20 +1,78 @@
-export type Language = 'en' | 'ur';
+export type Language = 'en' | 'roman' | 'ur';
 
-export interface BilingualText {
+export type QuoteCategoryId =
+  | 'general'
+  | 'family'
+  | 'friends'
+  | 'bestfriend'
+  | 'wife'
+  | 'husband';
+
+export type CardThemeId =
+  | 'royal-gold'
+  | 'rose-velvet'
+  | 'aurora-emerald'
+  | 'festive-ruby'
+  | 'moonlight-pearl';
+
+export type CardImageId =
+  | 'midnight-fireworks'
+  | 'golden-lanterns'
+  | 'velvet-roses'
+  | 'celestial-aurora'
+  | 'liquid-gold'
+  | 'candlelight-spark'
+  | 'moonlit-ocean'
+  | 'champagne-silk'
+  | 'city-bokeh'
+  | 'starlit-dunes'
+  | 'winter-lights'
+  | 'night-blossoms';
+
+export interface TrilingualText {
   en: string;
+  roman: string;
   ur: string;
+}
+
+export interface QuoteCategoryMeta {
+  id: QuoteCategoryId;
+  label: TrilingualText;
+}
+
+export interface CardThemeMeta {
+  id: CardThemeId;
+  label: TrilingualText;
+  accentHex: string;
+  secondaryHex: string;
+  bgGradient: [string, string, string];
+}
+
+export interface CardImageMeta {
+  id: CardImageId;
+  label: TrilingualText;
+  src: string;
+  accentHex: string;
+  secondaryHex: string;
 }
 
 export interface NewYearQuote {
   id: number;
-  category: BilingualText;
-  quote: BilingualText;
+  categoryId: QuoteCategoryId;
+  category: TrilingualText;
+  quote: TrilingualText;
 }
 
 export interface SharePayload {
   senderName: string;
   quoteId: number;
+  categoryId?: QuoteCategoryId;
+  customCategory?: string;
+  customCategoryQuoteIndex?: number;
+  customQuote?: string;
   customMessage?: string;
+  cardTheme?: CardThemeId;
+  cardImage?: CardImageId;
   language: Language;
 }
 

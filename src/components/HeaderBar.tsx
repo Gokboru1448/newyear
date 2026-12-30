@@ -1,65 +1,74 @@
-import React from 'react';
-import { Languages, Share2, Sparkles, UserPen, Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Crown, PartyPopper, Share2, UserPen } from 'lucide-react';
 import type { Language } from '../../shared/types.js';
 import type { TranslationBundle } from '../i18n/translations.js';
+import { LanguageSwitcher } from './LanguageSwitcher.js';
 
 interface HeaderBarProps {
   lang: Language;
   t: TranslationBundle;
   unlocked: boolean;
-  soundEnabled: boolean;
-  onToggleLanguage: () => void;
-  onToggleSound: () => void;
+  onChangeLanguage: (lang: Language) => void;
   onLaunchFireworks: () => void;
   onOpenShare: () => void;
   onResetName: () => void;
+  onJumpToSection: (sectionId: string) => void;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   lang,
   t,
   unlocked,
-  soundEnabled,
-  onToggleLanguage,
-  onToggleSound,
+  onChangeLanguage,
   onLaunchFireworks,
   onOpenShare,
   onResetName,
+  onJumpToSection,
 }) => {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 24;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
-    <header className="header-bar glass-interactive">
+    <header className={`header-bar glass-interactive ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="brand-cluster">
         <span className="brand-orb" aria-hidden="true">
-          <Sparkles size={16} />
+          <Crown size={17} strokeWidth={2.2} />
         </span>
-        <div className="brand-text">
-          <span className="brand-year">2027</span>
-          <span className="brand-tag">{t.brandTag}</span>
-        </div>
+        <span className={`brand-edition-title ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
+          {t.brandTag}
+        </span>
       </div>
 
-      <nav className="header-actions" aria-label="Primary actions">
-        <button
-          type="button"
-          className="btn-glass btn-compact-mobile"
-          onClick={onToggleSound}
-          title={soundEnabled ? t.soundOn : t.soundOff}
-          aria-label={soundEnabled ? t.soundOn : t.soundOff}
-          aria-pressed={soundEnabled}
-        >
-          {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-          <span className="label-desktop-only">{soundEnabled ? t.soundOn : t.soundOff}</span>
-        </button>
+      {unlocked && (
+        <div className="header-nav-links" role="navigation" aria-label="Page sections">
+          <button
+            type="button"
+            className={`header-nav-link ${lang === 'ur' ? 'font-urdu-ui' : ''}`}
+            onClick={() => onJumpToSection('wish-card-section')}
+          >
+            {t.navWishLabel}
+          </button>
+          <button
+            type="button"
+            className={`header-nav-link ${lang === 'ur' ? 'font-urdu-ui' : ''}`}
+            onClick={() => onJumpToSection('explore-section')}
+          >
+            {t.navExploreLabel}
+          </button>
+        </div>
+      )}
 
-        <button
-          type="button"
-          className="btn-glass btn-lang"
-          onClick={onToggleLanguage}
-          aria-label={`Switch language to ${lang === 'en' ? 'Urdu' : 'English'}`}
-        >
-          <Languages size={16} />
-          <span className={lang === 'en' ? 'font-urdu-ui' : ''}>{t.switchLangLabel}</span>
-        </button>
+      <nav className="header-actions" aria-label="Primary actions">
+        <LanguageSwitcher lang={lang} onChange={onChangeLanguage} compact />
 
         {unlocked && (
           <>
@@ -70,7 +79,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               title={t.fireworksBtn}
               aria-label={t.fireworksBtn}
             >
-              <Sparkles size={16} />
+              <PartyPopper size={16} />
               <span className="label-tablet-up">{t.fireworksBtn}</span>
             </button>
 
@@ -85,7 +94,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <span className="label-desktop-only">{t.changeName}</span>
             </button>
 
-            <button type="button" className="btn-gold btn-icon-label" onClick={onOpenShare}>
+            <button type="button" className="btn-gold" onClick={onOpenShare}>
               <Share2 size={16} />
               <span>{t.shareBtn}</span>
             </button>

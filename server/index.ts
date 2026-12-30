@@ -2,12 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { NEW_YEAR_QUOTES } from '../shared/quotes.js';
+import { CARD_IMAGES, CARD_THEMES, NEW_YEAR_QUOTES, QUOTE_CATEGORIES } from '../shared/quotes.js';
 import type {
   ApiErrorResponse,
+  CardImageId,
+  CardThemeId,
   CreateShareResponse,
   GetShareResponse,
   Language,
+  QuoteCategoryId,
   SharePayload,
 } from '../shared/types.js';
 import { JsonFileShareStore } from './store.js';
@@ -37,7 +40,7 @@ const shareStore = new JsonFileShareStore(DATA_DIR);
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '16kb' }));
+app.use(express.json({ limit: '24kb' }));
 
 function sanitizeText(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
@@ -45,7 +48,23 @@ function sanitizeText(value: unknown, maxLength: number): string {
 }
 
 function parseLanguage(value: unknown): Language {
-  return value === 'ur' ? 'ur' : 'en';
+  if (value === 'ur' || value === 'roman') return value;
+  return 'en';
+}
+
+function parseCategoryId(value: unknown): QuoteCategoryId | undefined {
+  if (typeof value !== 'string') return undefined;
+  return QUOTE_CATEGORIES.some((c) => c.id === value) ? (value as QuoteCategoryId) : undefined;
+}
+
+function parseCardTheme(value: unknown): CardThemeId | undefined {
+  if (typeof value !== 'string') return undefined;
+  return CARD_THEMES.some((t) => t.id === value) ? (value as CardThemeId) : undefined;
+}
+
+function parseCardImage(value: unknown): CardImageId | undefined {
+  if (typeof value !== 'string') return undefined;
+  return CARD_IMAGES.some((img) => img.id === value) ? (value as CardImageId) : undefined;
 }
 
 function parseQuoteId(value: unknown): number {
@@ -54,6 +73,15 @@ function parseQuoteId(value: unknown): number {
     return num;
   }
   return NEW_YEAR_QUOTES[0].id;
+}
+
+function parseCustomCategoryQuoteIndex(value: unknown): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  const num = typeof value === 'number' ? value : Number(value);
+  if (Number.isInteger(num) && num >= 0 && num < 7) {
+    return num;
+  }
+  return undefined;
 }
 
 app.get('/api/health', (_req, res) => {
@@ -70,11 +98,22 @@ app.post('/api/shares', async (req, res) => {
       return;
     }
 
+    const customCategory = sanitizeText(body.customCategory, 32);
+    const customQuote = sanitizeText(body.customQuote, 360);
     const customMessage = sanitizeText(body.customMessage, 220);
+
     const payload: SharePayload = {
       senderName,
       quoteId: parseQuoteId(body.quoteId),
+      categoryId: parseCategoryId(body.categoryId),
+      customCategory: customCategory || undefined,
+      customCategoryQuoteIndex: customCategory
+        ? parseCustomCategoryQuoteIndex(body.customCategoryQuoteIndex)
+        : undefined,
+      customQuote: customQuote || undefined,
       customMessage: customMessage || undefined,
+      cardTheme: parseCardTheme(body.cardTheme),
+      cardImage: parseCardImage(body.cardImage),
       language: parseLanguage(body.language),
     };
 
