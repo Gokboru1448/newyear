@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg-obsidian: #050711;
   --bg-velvet: #0b1026;
   --bg-indigo: #17123a;
@@ -37,6 +38,42 @@ body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Sleek Midnight-Gold Scrollbar (replaces bright white Windows OS scrollbar) */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050711;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(247, 215, 116, 0.48), rgba(212, 175, 55, 0.3));
+  border-radius: 999px;
+  border: 1.5px solid #050711;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(255, 230, 148, 0.8), rgba(247, 215, 116, 0.55));
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  .modal-backdrop,
+  .quote-cards-stack,
+  .card-image-grid {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(247, 215, 116, 0.4) #050711;
+  }
 }
 
 /* Scope cursor:none cleanly to interactive elements so CSS engine stays fast */
@@ -700,8 +737,6 @@ html.has-custom-cursor label {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-inline-end: 5px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(247, 215, 116, 0.36) transparent;
 }
 
 .quote-cards-stack::-webkit-scrollbar {
@@ -726,8 +761,6 @@ html.has-custom-cursor label {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-inline-end: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(247, 215, 116, 0.36) transparent;
 }
 
 .card-image-grid::-webkit-scrollbar {
@@ -1766,8 +1799,6 @@ html.has-custom-cursor label {
   padding: 20px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(247, 215, 116, 0.28) transparent;
 }
 
 .modal-backdrop::-webkit-scrollbar {
