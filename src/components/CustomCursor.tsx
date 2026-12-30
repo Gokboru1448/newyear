@@ -22,8 +22,8 @@ interface ClickRipple {
 
 type CursorVariant = 'default' | 'interactive' | 'text';
 
-const MAX_TRAIL = 36;
-const MAX_RIPPLES = 8;
+const MAX_TRAIL = 28;
+const MAX_RIPPLES = 6;
 
 function detectInteractiveTarget(target: EventTarget | null): CursorVariant {
   if (!(target instanceof Element)) return 'default';
@@ -83,7 +83,7 @@ export const CustomCursor: React.FC = () => {
       viewportW = window.innerWidth;
       viewportH = window.innerHeight;
       if (!canvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.floor(viewportW * dpr);
       canvas.height = Math.floor(viewportH * dpr);
       canvas.style.width = `${viewportW}px`;
@@ -107,7 +107,6 @@ export const CustomCursor: React.FC = () => {
     let needsCanvasClear = false;
     let rafId = 0;
 
-    // Pre-allocated pools to avoid GC churn on every mouse frame
     const particles: TrailParticle[] = Array.from({ length: MAX_TRAIL }, () => ({
       active: false,
       x: 0,
@@ -115,7 +114,7 @@ export const CustomCursor: React.FC = () => {
       vx: 0,
       vy: 0,
       life: 0,
-      decay: 0.04,
+      decay: 0.045,
       size: 2,
       isRose: false,
     }));
@@ -135,16 +134,16 @@ export const CustomCursor: React.FC = () => {
         const p = particles[particleWriteIdx];
         particleWriteIdx = (particleWriteIdx + 1) % MAX_TRAIL;
         const angle = Math.random() * Math.PI * 2;
-        const speed = 0.22 + Math.random() * 0.72;
+        const speed = 0.22 + Math.random() * 0.7;
         p.active = true;
         p.x = x + (Math.random() - 0.5) * 6;
         p.y = y + (Math.random() - 0.5) * 6;
         p.vx = Math.cos(angle) * speed;
-        p.vy = Math.sin(angle) * speed + 0.14;
+        p.vy = Math.sin(angle) * speed + 0.12;
         p.life = 1;
-        p.decay = 0.032 + Math.random() * 0.025;
-        p.size = 1.6 + Math.random() * 2;
-        p.isRose = Math.random() < 0.28;
+        p.decay = 0.036 + Math.random() * 0.025;
+        p.size = 1.6 + Math.random() * 1.8;
+        p.isRose = Math.random() < 0.25;
       }
     };
 
@@ -155,7 +154,7 @@ export const CustomCursor: React.FC = () => {
       r.x = x;
       r.y = y;
       r.radius = 6;
-      r.alpha = 0.8;
+      r.alpha = 0.75;
     };
 
     const setVisibility = (next: boolean) => {
@@ -173,52 +172,17 @@ export const CustomCursor: React.FC = () => {
       if (ringRef.current) ringRef.current.dataset.variant = next;
     };
 
-    const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType && e.pointerType !== 'mouse') return;
-      targetX = e.clientX;
-      targetY = e.clientY;
-      if (!isVisible) {
+    const animate = () => {
+      rafId = 0;
+
+      ringX += (targetX - ringX) * 0.24;
+      ringY += (targetY - ringY) * 0.24;
+
+      const settled = Math.abs(targetX - ringX) < 0.2 && Math.abs(targetY - ringY) < 0.2;
+      if (settled) {
         ringX = targetX;
         ringY = targetY;
-        setVisibility(true);
       }
-
-      const dist = Math.hypot(targetX - lastSpawnX, targetY - lastSpawnY);
-      if (dist >= 14) {
-        spawnTrail(targetX, targetY, 1);
-        lastSpawnX = targetX;
-        lastSpawnY = targetY;
-      }
-
-      setVariantAttr(detectInteractiveTarget(e.target));
-    };
-
-    const handlePointerDown = (e: PointerEvent) => {
-      if (e.pointerType && e.pointerType !== 'mouse') return;
-      if (dotRef.current) dotRef.current.dataset.pressed = '1';
-      if (ringRef.current) ringRef.current.dataset.pressed = '1';
-      spawnRipple(e.clientX, e.clientY);
-      spawnTrail(e.clientX, e.clientY, 5);
-    };
-
-    const handlePointerUp = () => {
-      if (dotRef.current) dotRef.current.dataset.pressed = '0';
-      if (ringRef.current) ringRef.current.dataset.pressed = '0';
-    };
-
-    const handleMouseLeave = () => setVisibility(false);
-    const handleMouseEnter = () => setVisibility(true);
-
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
-    window.addEventListener('pointerup', handlePointerUp, { passive: true });
-    document.addEventListener('mouseleave', handleMouseLeave);
-    document.addEventListener('mouseenter', handleMouseEnter);
-
-    const animate = () => {
-      // Smooth spring interpolation synced strictly to rAF
-      ringX += (targetX - ringX) * 0.22;
-      ringY += (targetY - ringY) * 0.22;
 
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
@@ -227,8 +191,8 @@ export const CustomCursor: React.FC = () => {
         ringRef.current.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
       }
 
+      let anyActive = false;
       if (ctx) {
-        let anyActive = false;
         for (let i = 0; i < MAX_TRAIL; i += 1) {
           if (particles[i].active) {
             anyActive = true;
@@ -261,8 +225,8 @@ export const CustomCursor: React.FC = () => {
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
             ctx.fillStyle = p.isRose
-              ? `rgba(244, 162, 184, ${p.life * 0.65})`
-              : `rgba(247, 215, 116, ${p.life * 0.78})`;
+              ? `rgba(244, 162, 184, ${p.life * 0.6})`
+              : `rgba(247, 215, 116, ${p.life * 0.74})`;
             ctx.fill();
           }
 
@@ -270,7 +234,7 @@ export const CustomCursor: React.FC = () => {
             const r = ripples[i];
             if (!r.active) continue;
             r.radius += 2.8;
-            r.alpha -= 0.045;
+            r.alpha -= 0.048;
             if (r.alpha <= 0) {
               r.active = false;
               continue;
@@ -284,13 +248,64 @@ export const CustomCursor: React.FC = () => {
         }
       }
 
-      rafId = window.requestAnimationFrame(animate);
+      // Only schedule next frame while spring or trail is active (zero idle/scroll CPU usage)
+      if (!settled || anyActive || needsCanvasClear) {
+        rafId = window.requestAnimationFrame(animate);
+      }
     };
 
-    rafId = window.requestAnimationFrame(animate);
+    const scheduleFrame = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(animate);
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      targetX = e.clientX;
+      targetY = e.clientY;
+      if (!isVisible) {
+        ringX = targetX;
+        ringY = targetY;
+        setVisibility(true);
+      }
+
+      const dist = Math.hypot(targetX - lastSpawnX, targetY - lastSpawnY);
+      if (dist >= 16) {
+        spawnTrail(targetX, targetY, 1);
+        lastSpawnX = targetX;
+        lastSpawnY = targetY;
+      }
+
+      setVariantAttr(detectInteractiveTarget(e.target));
+      scheduleFrame();
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      if (dotRef.current) dotRef.current.dataset.pressed = '1';
+      if (ringRef.current) ringRef.current.dataset.pressed = '1';
+      spawnRipple(e.clientX, e.clientY);
+      spawnTrail(e.clientX, e.clientY, 5);
+      scheduleFrame();
+    };
+
+    const handlePointerUp = () => {
+      if (dotRef.current) dotRef.current.dataset.pressed = '0';
+      if (ringRef.current) ringRef.current.dataset.pressed = '0';
+    };
+
+    const handleMouseLeave = () => setVisibility(false);
+    const handleMouseEnter = () => setVisibility(true);
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp, { passive: true });
+    document.addEventListener('mouseleave', handleMouseLeave);
+    document.addEventListener('mouseenter', handleMouseEnter);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);

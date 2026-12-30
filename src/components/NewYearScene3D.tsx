@@ -44,7 +44,7 @@ const FIREWORK_PALETTES: ReadonlyArray<ReadonlyArray<[number, number, number]>> 
   ],
 ];
 
-const MAX_FIREWORK_PARTICLES = 1400;
+const MAX_FIREWORK_PARTICLES = 750;
 
 export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps>(
   ({ unlocked, onCanvasClickBurst }, ref) => {
@@ -62,21 +62,21 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
     }, [onCanvasClickBurst]);
 
     useImperativeHandle(ref, () => ({
-      launchBurst: (screenXRatio = 0.5, screenYRatio = 0.42, burstCount = 100) => {
+      launchBurst: (screenXRatio = 0.5, screenYRatio = 0.42, burstCount = 80) => {
         spawnBurstFnRef.current?.(screenXRatio, screenYRatio, burstCount);
       },
       launchGrandCelebration: () => {
         const spots: Array<[number, number, number]> = [
-          [0.24, 0.34, 120],
-          [0.76, 0.32, 120],
-          [0.5, 0.24, 145],
-          [0.34, 0.52, 100],
-          [0.66, 0.5, 100],
+          [0.24, 0.34, 90],
+          [0.76, 0.32, 90],
+          [0.5, 0.24, 110],
+          [0.34, 0.52, 80],
+          [0.66, 0.5, 80],
         ];
         spots.forEach(([x, y, c], idx) => {
           window.setTimeout(() => {
             spawnBurstFnRef.current?.(x, y, c);
-          }, idx * 165);
+          }, idx * 170);
         });
       },
     }));
@@ -95,7 +95,7 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
           55,
           window.innerWidth / Math.max(window.innerHeight, 1),
           0.1,
-          180,
+          160,
         );
         camera.position.set(0, 0, 22);
 
@@ -104,7 +104,11 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
           alpha: false,
           powerPreference: 'high-performance',
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+
+        const computeDpr = () =>
+          Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1 : 1.25);
+
+        renderer.setPixelRatio(computeDpr());
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setClearColor(0x050711, 1);
 
@@ -112,22 +116,22 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
         container.appendChild(renderer.domElement);
 
         const spriteCanvas = document.createElement('canvas');
-        spriteCanvas.width = 48;
-        spriteCanvas.height = 48;
+        spriteCanvas.width = 32;
+        spriteCanvas.height = 32;
         const sctx = spriteCanvas.getContext('2d');
         if (sctx) {
-          const grad = sctx.createRadialGradient(24, 24, 0, 24, 24, 24);
+          const grad = sctx.createRadialGradient(16, 16, 0, 16, 16, 16);
           grad.addColorStop(0, 'rgba(255,255,255,1)');
-          grad.addColorStop(0.26, 'rgba(255,244,212,0.9)');
-          grad.addColorStop(0.62, 'rgba(247,215,116,0.25)');
+          grad.addColorStop(0.28, 'rgba(255,244,212,0.9)');
+          grad.addColorStop(0.65, 'rgba(247,215,116,0.22)');
           grad.addColorStop(1, 'rgba(0,0,0,0)');
           sctx.fillStyle = grad;
-          sctx.fillRect(0, 0, 48, 48);
+          sctx.fillRect(0, 0, 32, 32);
         }
         const glowTexture = new THREE.CanvasTexture(spriteCanvas);
 
-        // 1. 3D Starfield Nebula
-        const starCount = 1100;
+        // 1. Lightweight 3D Starfield
+        const starCount = 650;
         const starPositions = new Float32Array(starCount * 3);
         const starColors = new Float32Array(starCount * 3);
 
@@ -158,7 +162,7 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
         starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
 
         const starMat = new THREE.PointsMaterial({
-          size: 0.46,
+          size: 0.48,
           map: glowTexture,
           vertexColors: true,
           transparent: true,
@@ -170,36 +174,36 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
         const starField = new THREE.Points(starGeo, starMat);
         scene.add(starField);
 
-        // 2. Classic Sleek 3D Golden Astrolabe & Orbiting Sparkles
+        // 2. Classic Sleek 3D Golden Astrolabe
         const astrolabeGroup = new THREE.Group();
         astrolabeGroup.position.set(0, 0.4, -3);
         scene.add(astrolabeGroup);
 
-        const outerRingGeo = new THREE.TorusGeometry(6.2, 0.055, 14, 100);
+        const outerRingGeo = new THREE.TorusGeometry(6.2, 0.055, 10, 72);
         const outerRingMat = new THREE.MeshBasicMaterial({
           color: 0xf7d774,
           transparent: true,
-          opacity: 0.44,
+          opacity: 0.42,
         });
         const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
         outerRing.rotation.x = Math.PI / 3;
         astrolabeGroup.add(outerRing);
 
-        const midRingGeo = new THREE.TorusGeometry(4.8, 0.045, 14, 90);
+        const midRingGeo = new THREE.TorusGeometry(4.8, 0.045, 10, 64);
         const midRingMat = new THREE.MeshBasicMaterial({
           color: 0xf4a2b8,
           transparent: true,
-          opacity: 0.35,
+          opacity: 0.34,
         });
         const midRing = new THREE.Mesh(midRingGeo, midRingMat);
         midRing.rotation.y = Math.PI / 4;
         astrolabeGroup.add(midRing);
 
-        const innerRingGeo = new THREE.TorusGeometry(3.4, 0.04, 14, 80);
+        const innerRingGeo = new THREE.TorusGeometry(3.4, 0.04, 10, 56);
         const innerRingMat = new THREE.MeshBasicMaterial({
           color: 0x67e8f9,
           transparent: true,
-          opacity: 0.3,
+          opacity: 0.28,
         });
         const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
         innerRing.rotation.x = -Math.PI / 5;
@@ -210,16 +214,16 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
           color: 0xf5d061,
           wireframe: true,
           transparent: true,
-          opacity: 0.34,
+          opacity: 0.32,
         });
         const crystalMesh = new THREE.Mesh(crystalGeo, crystalMat);
         astrolabeGroup.add(crystalMesh);
 
-        const orbitCount = 140;
+        const orbitCount = 90;
         const orbitPositions = new Float32Array(orbitCount * 3);
         for (let i = 0; i < orbitCount; i += 1) {
           const angle = (i / orbitCount) * Math.PI * 2;
-          const radius = 5.4 + (Math.random() - 0.5) * 1.5;
+          const radius = 5.4 + (Math.random() - 0.5) * 1.4;
           orbitPositions[i * 3] = Math.cos(angle) * radius;
           orbitPositions[i * 3 + 1] = (Math.random() - 0.5) * 0.9;
           orbitPositions[i * 3 + 2] = Math.sin(angle) * radius;
@@ -228,25 +232,26 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
         orbitGeo.setAttribute('position', new THREE.BufferAttribute(orbitPositions, 3));
         const orbitMat = new THREE.PointsMaterial({
           color: 0xffe49e,
-          size: 0.32,
+          size: 0.34,
           map: glowTexture,
           transparent: true,
-          opacity: 0.84,
+          opacity: 0.82,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
         });
         const orbitPoints = new THREE.Points(orbitGeo, orbitMat);
         astrolabeGroup.add(orbitPoints);
 
-        // 3. Pre-allocated 3D Fireworks Pool (zero allocations during render)
+        // 3. Pre-allocated Fireworks Pool (skips GPU upload when idle)
         const fwPositions = new Float32Array(MAX_FIREWORK_PARTICLES * 3);
         const fwColors = new Float32Array(MAX_FIREWORK_PARTICLES * 3);
+        fwPositions.fill(9999);
         const fwGeo = new THREE.BufferGeometry();
         fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPositions, 3));
         fwGeo.setAttribute('color', new THREE.BufferAttribute(fwColors, 3));
 
         const fwMat = new THREE.PointsMaterial({
-          size: 0.62,
+          size: 0.64,
           map: glowTexture,
           vertexColors: true,
           transparent: true,
@@ -274,8 +279,9 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
           decay: 0.015,
         }));
         let poolWriteIdx = 0;
+        let hasActiveParticles = false;
 
-        const spawnBurst = (nx = 0.5, ny = 0.4, count = 100) => {
+        const spawnBurst = (nx = 0.5, ny = 0.4, count = 80) => {
           const ndcX = nx * 2 - 1;
           const ndcY = -(ny * 2 - 1);
           const originX = ndcX * 14;
@@ -289,7 +295,7 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
             poolWriteIdx = (poolWriteIdx + 1) % MAX_FIREWORK_PARTICLES;
             const theta = Math.random() * Math.PI * 2;
             const phi = Math.acos(2 * Math.random() - 1);
-            const speed = 0.08 + Math.random() * 0.21;
+            const speed = 0.08 + Math.random() * 0.2;
             const color = palette[i % palette.length];
 
             p.active = true;
@@ -303,8 +309,9 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
             p.g = color[1];
             p.b = color[2];
             p.life = 1.0;
-            p.decay = 0.011 + Math.random() * 0.01;
+            p.decay = 0.012 + Math.random() * 0.011;
           }
+          hasActiveParticles = true;
         };
 
         spawnBurstFnRef.current = spawnBurst;
@@ -328,13 +335,14 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
           }
           const nx = e.clientX / Math.max(window.innerWidth, 1);
           const ny = e.clientY / Math.max(window.innerHeight, 1);
-          spawnBurst(nx, ny, 108);
+          spawnBurst(nx, ny, 85);
           onCanvasClickRef.current?.();
         };
 
         const onResize = () => {
           camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
           camera.updateProjectionMatrix();
+          renderer.setPixelRatio(computeDpr());
           renderer.setSize(window.innerWidth, window.innerHeight);
         };
 
@@ -345,76 +353,75 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
         const autoInterval = window.setInterval(() => {
           if (document.hidden) return;
           if (unlockedRef.current) {
-            spawnBurst(0.15 + Math.random() * 0.7, 0.16 + Math.random() * 0.42, 90);
+            spawnBurst(0.15 + Math.random() * 0.7, 0.16 + Math.random() * 0.42, 75);
           } else if (Math.random() > 0.45) {
-            spawnBurst(0.18 + Math.random() * 0.64, 0.2 + Math.random() * 0.36, 70);
+            spawnBurst(0.18 + Math.random() * 0.64, 0.2 + Math.random() * 0.36, 55);
           }
-        }, 2800);
+        }, 3200);
 
         let rafId = 0;
         const clock = new THREE.Clock();
 
         const renderLoop = () => {
-          const elapsed = clock.getElapsedTime();
+          if (!document.hidden) {
+            const elapsed = clock.getElapsedTime();
 
-          camera.position.x += (pointerX * 1.9 - camera.position.x) * 0.045;
-          camera.position.y += (-pointerY * 1.2 - camera.position.y) * 0.045;
-          camera.lookAt(0, 0, -2);
+            camera.position.x += (pointerX * 1.6 - camera.position.x) * 0.045;
+            camera.position.y += (-pointerY * 1.0 - camera.position.y) * 0.045;
+            camera.lookAt(0, 0, -2);
 
-          starField.rotation.y = elapsed * 0.018 + pointerX * 0.035;
-          starField.rotation.x = Math.sin(elapsed * 0.12) * 0.04 - pointerY * 0.03;
+            starField.rotation.y = elapsed * 0.016 + pointerX * 0.03;
+            starField.rotation.x = Math.sin(elapsed * 0.12) * 0.035 - pointerY * 0.025;
 
-          astrolabeGroup.rotation.y = elapsed * 0.18 + pointerX * 0.3;
-          astrolabeGroup.rotation.x = Math.sin(elapsed * 0.35) * 0.14 + pointerY * 0.22;
-          outerRing.rotation.z = elapsed * 0.22;
-          midRing.rotation.x = elapsed * 0.28;
-          innerRing.rotation.y = -elapsed * 0.34;
-          crystalMesh.rotation.y = -elapsed * 0.45;
-          crystalMesh.rotation.x = elapsed * 0.3;
-          orbitPoints.rotation.y = -elapsed * 0.24;
+            astrolabeGroup.rotation.y = elapsed * 0.16 + pointerX * 0.26;
+            astrolabeGroup.rotation.x = Math.sin(elapsed * 0.32) * 0.12 + pointerY * 0.2;
+            outerRing.rotation.z = elapsed * 0.2;
+            midRing.rotation.x = elapsed * 0.25;
+            innerRing.rotation.y = -elapsed * 0.3;
+            crystalMesh.rotation.y = -elapsed * 0.4;
+            crystalMesh.rotation.x = elapsed * 0.26;
+            orbitPoints.rotation.y = -elapsed * 0.22;
 
-          for (let i = 0; i < MAX_FIREWORK_PARTICLES; i += 1) {
-            const p = pool[i];
-            const i3 = i * 3;
-            if (!p.active) {
-              fwPositions[i3] = 0;
-              fwPositions[i3 + 1] = 0;
-              fwPositions[i3 + 2] = 9999;
-              fwColors[i3] = 0;
-              fwColors[i3 + 1] = 0;
-              fwColors[i3 + 2] = 0;
-              continue;
+            if (hasActiveParticles) {
+              let stillAlive = false;
+              for (let i = 0; i < MAX_FIREWORK_PARTICLES; i += 1) {
+                const p = pool[i];
+                const i3 = i * 3;
+                if (!p.active) continue;
+
+                p.vx *= 0.985;
+                p.vy = p.vy * 0.985 - 0.0026;
+                p.vz *= 0.985;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.z += p.vz;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                  p.active = false;
+                  fwPositions[i3 + 2] = 9999;
+                  fwColors[i3] = 0;
+                  fwColors[i3 + 1] = 0;
+                  fwColors[i3 + 2] = 0;
+                } else {
+                  stillAlive = true;
+                  fwPositions[i3] = p.x;
+                  fwPositions[i3 + 1] = p.y;
+                  fwPositions[i3 + 2] = p.z;
+                  fwColors[i3] = p.r * p.life;
+                  fwColors[i3 + 1] = p.g * p.life;
+                  fwColors[i3 + 2] = p.b * p.life;
+                }
+              }
+
+              fwGeo.attributes.position.needsUpdate = true;
+              fwGeo.attributes.color.needsUpdate = true;
+              hasActiveParticles = stillAlive;
             }
 
-            p.vx *= 0.985;
-            p.vy = p.vy * 0.985 - 0.0026;
-            p.vz *= 0.985;
-            p.x += p.vx;
-            p.y += p.vy;
-            p.z += p.vz;
-            p.life -= p.decay;
-
-            if (p.life <= 0) {
-              p.active = false;
-              fwPositions[i3 + 2] = 9999;
-              fwColors[i3] = 0;
-              fwColors[i3 + 1] = 0;
-              fwColors[i3 + 2] = 0;
-              continue;
-            }
-
-            fwPositions[i3] = p.x;
-            fwPositions[i3 + 1] = p.y;
-            fwPositions[i3 + 2] = p.z;
-            fwColors[i3] = p.r * p.life;
-            fwColors[i3 + 1] = p.g * p.life;
-            fwColors[i3 + 2] = p.b * p.life;
+            renderer.render(scene, camera);
           }
 
-          fwGeo.attributes.position.needsUpdate = true;
-          fwGeo.attributes.color.needsUpdate = true;
-
-          renderer.render(scene, camera);
           rafId = window.requestAnimationFrame(renderLoop);
         };
 
@@ -462,27 +469,21 @@ export const NewYearScene3D = forwardRef<NewYearSceneHandle, NewYearScene3DProps
           };
           resize();
           window.addEventListener('resize', resize, { passive: true });
-          const stars = Array.from({ length: 120 }, () => ({
+          const stars = Array.from({ length: 100 }, () => ({
             x: Math.random(),
             y: Math.random(),
-            r: 0.8 + Math.random() * 1.8,
+            r: 0.8 + Math.random() * 1.6,
             a: 0.3 + Math.random() * 0.7,
           }));
-          let rafId = 0;
-          const draw = () => {
-            ctx.fillStyle = '#050711';
-            ctx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
-            for (const s of stars) {
-              ctx.beginPath();
-              ctx.arc(s.x * fallbackCanvas.width, s.y * fallbackCanvas.height, s.r, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(247, 215, 116, ${s.a})`;
-              ctx.fill();
-            }
-            rafId = window.requestAnimationFrame(draw);
-          };
-          rafId = window.requestAnimationFrame(draw);
+          ctx.fillStyle = '#050711';
+          ctx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
+          for (const s of stars) {
+            ctx.beginPath();
+            ctx.arc(s.x * fallbackCanvas.width, s.y * fallbackCanvas.height, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(247, 215, 116, ${s.a})`;
+            ctx.fill();
+          }
           cleanupFn = () => {
-            window.cancelAnimationFrame(rafId);
             window.removeEventListener('resize', resize);
           };
         }

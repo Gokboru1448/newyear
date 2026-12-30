@@ -193,8 +193,6 @@ export const App: React.FC = () => {
         onCanvasClickBurst={handleCanvasClickBurst}
       />
 
-      <div className="ambient-aurora" aria-hidden="true" />
-
       <HeaderBar
         lang={lang}
         t={t}

@@ -94,9 +94,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <span className="label-desktop-only">{t.changeName}</span>
             </button>
 
-            <button type="button" className="btn-gold" onClick={onOpenShare}>
+            <button type="button" className="btn-gold btn-header-share" onClick={onOpenShare} aria-label={t.shareBtn}>
               <Share2 size={16} />
-              <span>{t.shareBtn}</span>
+              <span className="label-share-text">{t.shareBtn}</span>
             </button>
           </>
         )}
