@@ -1,0 +1,264 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ArrowLeft, Share2, Sparkles } from 'lucide-react';
+import { NEW_YEAR_QUOTES, getPersonalizedQuoteForName, getQuoteById } from '../shared/quotes.js';
+import type { Language } from '../shared/types.js';
+import { CountdownPanel } from './components/CountdownPanel.js';
+import { CustomCursor } from './components/CustomCursor.js';
+import { HeaderBar } from './components/HeaderBar.js';
+import { NameGateModal } from './components/NameGateModal.js';
+import { NewYearScene3D, type NewYearSceneHandle } from './components/NewYearScene3D.js';
+import { ShareWishModal } from './components/ShareWishModal.js';
+import { WishCard } from './components/WishCard.js';
+import { useSoundEffect } from './hooks/useSoundEffect.js';
+import { TRANSLATIONS } from './i18n/translations.js';
+import {
+  fetchShareRecord,
+  parseShareFromLocation,
+  type IncomingShareData,
+} from './utils/shareUrl.js';
+
+function getInitialLanguage(sharedLang?: Language): Language {
+  if (sharedLang) return sharedLang;
+  try {
+    const saved = window.localStorage.getItem('ny2027_lang');
+    if (saved === 'ur' || saved === 'en') return saved;
+  } catch {
+    // Ignore storage restriction
+  }
+  return 'en';
+}
+
+export const App: React.FC = () => {
+  const initialParsed = useMemo(() => parseShareFromLocation(window.location.search), []);
+
+  const [lang, setLang] = useState<Language>(() =>
+    getInitialLanguage(initialParsed.fallback?.language),
+  );
+  const [visitorName, setVisitorName] = useState<string>('');
+  const [incomingShare, setIncomingShare] = useState<IncomingShareData | null>(
+    initialParsed.fallback,
+  );
+  const [activeQuoteId, setActiveQuoteId] = useState<number>(
+    initialParsed.fallback?.quoteId ?? NEW_YEAR_QUOTES[0].id,
+  );
+  const [quotePulseKey, setQuotePulseKey] = useState(0);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+
+  const sceneRef = useRef<NewYearSceneHandle | null>(null);
+  const { playSparkleChime, playFireworkPop } = useSoundEffect(soundEnabled);
+
+  const t = TRANSLATIONS[lang];
+  const unlocked = visitorName.length > 0;
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+    try {
+      window.localStorage.setItem('ny2027_lang', lang);
+    } catch {
+      // Ignore storage restriction
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    if (!initialParsed.shareId) return;
+    let active = true;
+    void fetchShareRecord(initialParsed.shareId).then((record) => {
+      if (!active || !record) return;
+      setIncomingShare(record);
+      setActiveQuoteId(record.quoteId);
+      setLang(record.language);
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialParsed.shareId]);
+
+  const activeQuote = useMemo(() => getQuoteById(activeQuoteId), [activeQuoteId]);
+
+  const handleToggleLanguage = useCallback(() => {
+    setLang((prev) => (prev === 'en' ? 'ur' : 'en'));
+  }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => !prev);
+  }, []);
+
+  const handleSubmitName = useCallback(
+    (name: string) => {
+      setVisitorName(name);
+      if (!incomingShare) {
+        const personalized = getPersonalizedQuoteForName(name);
+        setActiveQuoteId(personalized.id);
+      }
+      setQuotePulseKey((k) => k + 1);
+      sceneRef.current?.launchGrandCelebration();
+      playSparkleChime();
+    },
+    [incomingShare, playSparkleChime],
+  );
+
+  const handleNextQuote = useCallback(() => {
+    setActiveQuoteId((currentId) => {
+      const idx = NEW_YEAR_QUOTES.findIndex((q) => q.id === currentId);
+      const next = NEW_YEAR_QUOTES[(idx + 1) % NEW_YEAR_QUOTES.length];
+      return next.id;
+    });
+    setQuotePulseKey((k) => k + 1);
+    sceneRef.current?.launchBurst(0.5, 0.35, 95);
+    playSparkleChime();
+  }, [playSparkleChime]);
+
+  const handleLaunchFireworks = useCallback(() => {
+    sceneRef.current?.launchGrandCelebration();
+    playFireworkPop();
+  }, [playFireworkPop]);
+
+  const handleCanvasClickBurst = useCallback(() => {
+    playFireworkPop();
+  }, [playFireworkPop]);
+
+  const handleResetName = useCallback(() => {
+    setVisitorName('');
+    setShareModalOpen(false);
+  }, []);
+
+  const handlePreviewAsRecipient = useCallback((shareUrl: string) => {
+    const parsedUrl = new URL(shareUrl);
+    window.history.pushState({}, '', `${parsedUrl.pathname}${parsedUrl.search}`);
+    const parsed = parseShareFromLocation(parsedUrl.search);
+    setIncomingShare(parsed.fallback);
+    if (parsed.fallback) {
+      setActiveQuoteId(parsed.fallback.quoteId);
+      setLang(parsed.fallback.language);
+    }
+    if (parsed.shareId) {
+      void fetchShareRecord(parsed.shareId).then((record) => {
+        if (!record) return;
+        setIncomingShare(record);
+        setActiveQuoteId(record.quoteId);
+        setLang(record.language);
+      });
+    }
+    setShareModalOpen(false);
+    setVisitorName('');
+  }, []);
+
+  return (
+    <div className={`app-shell ${lang === 'ur' ? 'is-rtl' : 'is-ltr'}`}>
+      <CustomCursor />
+
+      <NewYearScene3D
+        ref={sceneRef}
+        unlocked={unlocked}
+        onCanvasClickBurst={handleCanvasClickBurst}
+      />
+
+      <div className="ambient-aurora" aria-hidden="true" />
+
+      <HeaderBar
+        lang={lang}
+        t={t}
+        unlocked={unlocked}
+        soundEnabled={soundEnabled}
+        onToggleLanguage={handleToggleLanguage}
+        onToggleSound={handleToggleSound}
+        onLaunchFireworks={handleLaunchFireworks}
+        onOpenShare={() => setShareModalOpen(true)}
+        onResetName={handleResetName}
+      />
+
+      {!unlocked ? (
+        <NameGateModal
+          lang={lang}
+          t={t}
+          hasIncomingShare={Boolean(incomingShare)}
+          onToggleLanguage={handleToggleLanguage}
+          onSubmitName={handleSubmitName}
+        />
+      ) : (
+        <main className="main-stage">
+          <section className="hero-section">
+            <div className="pill-badge hero-pill">
+              <Sparkles size={14} />
+              <span>{t.heroBadge}</span>
+            </div>
+
+            <div className="hero-3d-year-wrap" aria-hidden="true">
+              <span className="hero-3d-year-shadow">2027</span>
+              <span className="hero-3d-year">2027</span>
+            </div>
+
+            <h1
+              className={`hero-greeting ${
+                lang === 'ur' ? 'font-urdu-display' : 'font-display'
+              }`}
+            >
+              {t.heroGreetingPrefix}{' '}
+              <span className="hero-visitor-name">{visitorName}</span>
+              {t.heroGreetingSuffix}
+            </h1>
+
+            <p className={`hero-subtitle ${lang === 'ur' ? 'font-urdu-ui' : ''}`}>
+              {t.heroSubtitle}
+            </p>
+          </section>
+
+          <CountdownPanel lang={lang} t={t} />
+
+          <section className="wish-section">
+            <WishCard
+              lang={lang}
+              t={t}
+              visitorName={visitorName}
+              quote={activeQuote}
+              incomingShare={incomingShare}
+              quotePulseKey={quotePulseKey}
+              onNextQuote={handleNextQuote}
+              onBurst={handleLaunchFireworks}
+              onOpenShare={() => setShareModalOpen(true)}
+            />
+          </section>
+
+          <section className="share-cta-section">
+            <div className="share-cta-banner glass-panel glass-interactive">
+              <div className="share-cta-copy">
+                <h2 className={lang === 'ur' ? 'font-urdu-display' : 'font-display'}>
+                  {t.shareCardCtaTitle}
+                </h2>
+                <p className={lang === 'ur' ? 'font-urdu-ui' : ''}>{t.shareCardCtaDesc}</p>
+              </div>
+              <button
+                type="button"
+                className="btn-gold btn-cta-large"
+                onClick={() => setShareModalOpen(true)}
+              >
+                <Share2 size={17} />
+                <span>{t.shareCardCtaBtn}</span>
+                {lang === 'ur' ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}
+              </button>
+            </div>
+          </section>
+
+          <footer className="site-footer">
+            <p className="footer-interactive-tip">{t.interactiveHint}</p>
+            <p className="footer-meta">{t.footerNote}</p>
+          </footer>
+        </main>
+      )}
+
+      <ShareWishModal
+        isOpen={shareModalOpen}
+        lang={lang}
+        t={t}
+        defaultSenderName={visitorName}
+        activeQuoteId={activeQuoteId}
+        onClose={() => setShareModalOpen(false)}
+        onPreviewAsRecipient={handlePreviewAsRecipient}
+      />
+    </div>
+  );
+};
+
+export default App;
